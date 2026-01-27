@@ -1,0 +1,175 @@
+package utils;
+
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.WebElement;
+
+import javax.xml.transform.Templates;
+import java.io.UnsupportedEncodingException;
+import java.sql.*;
+import java.text.DateFormat;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.Date;
+
+import static net.thucydides.core.webdriver.ThucydidesWebDriverSupport.getDriver;
+
+
+public class Util {
+
+
+    public static String dateFormatted(String currentDate) {
+        SimpleDateFormat format1 = new SimpleDateFormat("yyyy-MM-dd");
+        SimpleDateFormat format2 = new SimpleDateFormat("dd/MM/yyyy");
+        try {
+            Date date = format1.parse(currentDate);
+            return format2.format(date);
+        } catch (ParseException e) {
+            e.printStackTrace();
+            return currentDate;
+        }
+    }
+
+    public static void waitFor(int seconds) {
+        try {
+            Thread.sleep(seconds * 1000);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static void scroll(int p1 , int p2){
+        JavascriptExecutor js = (JavascriptExecutor) getDriver();
+        js.executeScript("javascript:window.scrollBy("+p1+","+p2+")");
+        Util.waitFor(1);
+    }
+
+    public static void clickQuerySelectorWithoutElement(String xpath) {
+        ((JavascriptExecutor)getDriver()).executeScript("return document.querySelector('"+xpath+"').click()");
+    }
+
+    public static void scrollToElementVisible(WebElement element, String pixels) {
+        try {
+            do {
+                ((JavascriptExecutor)getDriver()).executeScript("window.scrollBy(0, "+pixels+")");
+            } while (!isElementVisible(element));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static void scrollDownPage() {
+        ((JavascriptExecutor)getDriver()).executeScript("window.scrollBy(0, 4000)");
+    }
+
+    public static boolean isElementVisible(WebElement element) {
+        try {
+            return element.isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static boolean isElementVisible(WebElement element,int attempts){
+        boolean status = false;
+        int retry = 0;
+
+        while(retry!=attempts) {
+            if (element.isDisplayed()) {
+                status = true;
+                break;
+            } else {
+                Util.waitFor(1);
+                retry++;
+            }
+        }
+
+        return status;
+    }
+
+    public static boolean isElementDisabled(WebElement element,int attempts){
+        boolean status = true;
+        int retry = 0;
+
+        while(retry!=attempts) {
+            //If attribute is null = Not disabled
+            if (element.getAttribute("Disabled") == null) {
+                status = false;
+                break;
+            } else {
+                Util.waitFor(1);
+                retry++;
+            }
+        }
+
+        return status;
+    }
+
+    public static String getCurrentDateFormatted() {
+         DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'.278Z'");
+         Date date = new Date();
+         return dateFormat.format(date);
+    }
+
+    Util - DataBase
+    public static String requestQuotationNumber(String documentNumber, String connectionUrl) {
+        String quotationId = "";
+        String quotationNumber = "";
+        try(Connection conn = DriverManager.getConnection(connectionUrl)) {
+            String sqlQuotationId = "SELECT TOP 1 quotationId FROM Quotation.personQuotation WHERE personId IN (SELECT id FROM Quotation.person " +
+                    "WHERE documentNumber = '"+documentNumber+"') ORDER BY createdOn DESC";
+
+            ResultSet rs1 = DataBase.getResult(sqlQuotationId, conn);
+            while (rs1.next()) {
+                quotationId = rs1.getString("quotationId");
+            }
+
+            String sqlQuotationNumber = "SELECT quotationNumber FROM Quotation.quotation WHERE id = '"+quotationId+"'";
+            ResultSet rs2 = DataBase.getResult(sqlQuotationNumber, conn);
+
+            while (rs2.next()) {
+                quotationNumber = rs2.getString("quotationNumber");
+            }
+            conn.close();
+            return quotationNumber;
+        } catch (Exception e) {
+            e.getMessage();
+            return "No se obtuvo número de cotización";
+        }
+    }
+
+    public static void requestQuotationInsert(String documentType, String documentNumber, String phone, String email, String connectionUrl) {
+        try(Connection conn = DriverManager.getConnection(connectionUrl)) {
+            PreparedStatement stmt = conn.prepareStatement("INSERT INTO UserManagement.users VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            stmt.setString(1, "1");
+            stmt.setString(2, "$2a$10$xbORuE9Na5/REGRdVHnGNePFMp93sZOQvBFvO.uXp1vNZnuN1jMfa");
+            stmt.setString(3, documentType);
+            stmt.setString(4, documentNumber);
+            stmt.setString(5, email);
+            stmt.setString(6, "MOVISTAR");
+            stmt.setString(7, phone);
+            stmt.setString(8, "0");
+            stmt.setString(9, "JANUS");
+            stmt.setTimestamp(10, Timestamp.valueOf(LocalDateTime.now()));
+            stmt.setString(11, null);
+            stmt.setDate(12, null);
+            stmt.setString(13, "0");
+            stmt.setString(14, null);
+            stmt.setString(15, null);
+            stmt.setString(16, null);
+            stmt.setString(17, null);
+            int row = stmt.executeUpdate();
+            System.out.println("message bd: " + row);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            System.out.println(e.getMessage());
+        }catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+    }
+    public static String decodeBase64(String dataSource) throws UnsupportedEncodingException {
+        byte[] decoded = Base64.getDecoder().decode(dataSource);
+        return new String(decoded, "UTF-8");
+    }
+}
