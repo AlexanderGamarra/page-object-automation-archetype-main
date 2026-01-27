@@ -1,0 +1,1 @@
+# page-object-automation-archetype-main
